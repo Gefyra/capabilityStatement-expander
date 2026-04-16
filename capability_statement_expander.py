@@ -755,14 +755,36 @@ class CapabilityStatementExpander:
         logger.info(f"Referenced resources collected: {len(self.referenced_resources)}")
         logger.debug(f"Referenzen: {sorted(list(self.referenced_resources))}")
         
-        # Iteratively extract all nested references (CodeSystems, Bindings, type[].profile)
-        self.iterative_reference_extraction()
-        
-        # Collect parent profiles from StructureDefinitions
-        self.collect_parent_profiles()
+        # Resolve nested references and parent profile hierarchies to a fixed point.
+        # This ensures that parent profiles discovered in later passes are analyzed too.
+        self.resolve_references_to_fixpoint()
         
         # Collect examples based on meta.profile
         self.collect_examples_by_meta_profile()
+
+    def resolve_references_to_fixpoint(self):
+        """Resolves nested references and parent profile hierarchies until stable."""
+        max_passes = 10
+        
+        for pass_num in range(1, max_passes + 1):
+            initial_count = len(self.referenced_resources)
+            
+            # Pass A: extract nested references from currently known resources
+            self.iterative_reference_extraction()
+            
+            # Pass B: add full parent profile chains for referenced StructureDefinitions
+            self.collect_parent_profiles()
+            
+            final_count = len(self.referenced_resources)
+            added = final_count - initial_count
+            
+            if added > 0:
+                logger.info(f"Reference resolution pass {pass_num}: {added} additional resources")
+            else:
+                logger.info(f"Reference resolution pass {pass_num}: no additional resources, fixed point reached")
+                break
+        else:
+            logger.warning(f"Maximum pass count reached during reference resolution ({max_passes})")
     
     def iterative_reference_extraction(self):
         """Iteratively extracts all nested references from ValueSets, SearchParameters, and StructureDefinitions"""
