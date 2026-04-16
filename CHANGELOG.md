@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.16] - 2026-04-16
+
+### Fixed
+- **Parent profile bindings are no longer missed during reference collection**
+  - Previously, `collect_parent_profiles()` ran after iterative binding extraction, so bindings that existed only on newly discovered parent profiles were not analyzed
+  - This caused missing resources such as `ValueSet-ISiKLaborMethodeVS` when referenced from a parent `StructureDefinition`
+  - Fix: reference resolution now runs to a fixed point via `resolve_references_to_fixpoint()` and alternates:
+    1. nested reference extraction (`iterative_reference_extraction()`)
+    2. parent profile expansion (`collect_parent_profiles()`)
+    until no new references are found
+
+### Changed
+- **Reference resolution is now explicit fixed-point processing**
+  - Added `resolve_references_to_fixpoint()` with a bounded pass limit (`max_passes = 10`)
+  - Improves correctness for multi-level parent profile hierarchies and transitive dependencies while preserving termination guarantees
+
 ## [0.7.15] - 2026-02-18
 
 ### Fixed
